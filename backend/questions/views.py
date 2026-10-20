@@ -20,7 +20,7 @@ class QuestionListAPI(generics.ListAPIView):
     queryset = Question.objects.select_related("category").all()
     serializer_class = QuestionSerializer
 
-class QuizSumitAPI(APIView):
+class QuizSubmitAPI(APIView):
     def post(self, request):
         answers = request.data.get("answers")
 

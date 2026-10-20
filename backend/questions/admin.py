@@ -1,6 +1,8 @@
 from django.contrib import admin
 
-from .models import Category, Question
+from .models import Category, Question,QuizAttempt
+
+admin.site.register(QuizAttempt)
 
 
 @admin.register(Category)
