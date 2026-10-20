@@ -31,3 +31,13 @@ class Question(models.Model):
 
     def __str__(self):
         return self.text[:60]
+
+
+class QuizAttempt(models.Model):
+    score = models.PositiveIntegerField(default=0)
+    total_questions =models.PositiveBigIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+
+    def __str__(self):
+        return f"Attempts {self.id} : {self.score}/{self.total_questions}"
