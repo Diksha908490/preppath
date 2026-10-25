@@ -32,3 +32,59 @@ jobs:
       - run: python -m pip install "Django>=5.2,<7" djangorestframework django-cors-headers
       - run: python manage.py check
       - run: python manage.py test questions
+
+  browser-quiz-and-screenshots:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Django
+        run: python -m pip install "Django>=5.2,<7" djangorestframework django-cors-headers
+      - name: Create isolated demo questions
+        working-directory: backend
+        run: |
+          rm -f db.sqlite3
+          python manage.py migrate --noinput
+          python seed_ci_demo.py
+      - name: Install frontend and Chromium
+        working-directory: frontend
+        run: |
+          npm install
+          npx playwright install --with-deps chromium
+      - name: Start servers
+        run: |
+          (cd backend && python manage.py runserver 127.0.0.1:8000 --noreload > /tmp/preppath-django.log 2>&1) &
+          (cd frontend && npm run dev -- --host 127.0.0.1 > /tmp/preppath-vite.log 2>&1) &
+          python - <<'PY'
+          import time, urllib.request
+          for url in ["http://127.0.0.1:8000/api/questions/", "http://127.0.0.1:5173/"]:
+              for _ in range(60):
+                  try:
+                      with urllib.request.urlopen(url, timeout=2) as response:
+                          if response.status == 200:
+                              break
+                  except Exception:
+                      time.sleep(1)
+              else:
+                  raise RuntimeError(f"Server failed to start: {url}")
+          PY
+      - name: Submit quiz in browser and capture screenshots
+        working-directory: frontend
+        run: npm run test:e2e
+      - name: Upload actual browser screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: preppath-browser-screenshots
+          path: frontend/screenshots/*.png
+          if-no-files-found: warn
+      - name: Server logs on failure
+        if: failure()
+        run: |
+          cat /tmp/preppath-django.log || true
+          cat /tmp/preppath-vite.log || true
