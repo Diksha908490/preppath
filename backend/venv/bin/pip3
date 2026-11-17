@@ -1,4 +1,4 @@
-#!/Users/ritikbhardwaj/Desktop/dev/preppath/backend/venv/bin/python3
+#!/Users/ritikbhardwaj/Desktop/dev/preppath/backend/venv/bin/python
 # -*- coding: utf-8 -*-
 import re
 import sys
